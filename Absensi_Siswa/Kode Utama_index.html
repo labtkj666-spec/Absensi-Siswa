@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Siswa</title>
+<link rel="manifest" href="manifest.json">
+<style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f6f8; }
+    h1 { text-align: center; }
+    form { background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+    input, select, button { padding: 10px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+    th { background: #4CAF50; color: white; }
+    button { cursor: pointer; }
+    .edit { background: #2196F3; color: white; }
+    .delete { background: #f44336; color: white; }
+    .save { background: #4CAF50; color: white; }
+</style>
+</head>
+<body>
+<h1>Absensi Siswa</h1>
+
+<form id="absenForm">
+    <input type="text" id="nama" placeholder="Nama Siswa" required>
+    <input type="text" id="kelas" placeholder="Kelas" required>
+    <select id="status">
+        <option value="Hadir">Hadir</option>
+        <option value="Sakit">Sakit</option>
+        <option value="Izin">Izin</option>
+        <option value="Alpa">Alpa</option>
+    </select>
+    <button type="submit">Simpan</button>
+</form>
+
+<table id="tabelAbsensi">
+    <thead>
+        <tr>
+            <th>No</th>
+            <th>Nama</th>
+            <th>Kelas</th>
+            <th>Kehadiran</th>
+            <th>Aksi</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br>
+<button onclick="window.print()">Print Absensi</button>
+
+<script>
+let absensi = JSON.parse(localStorage.getItem("absensi")) || [];
+
+function renderTabel() {
+    const tbody = document.querySelector("#tabelAbsensi tbody");
+    tbody.innerHTML = "";
+    absensi.forEach((item, index) => {
+        let tr = `<tr>
+            <td>${index+1}</td>
+            <td contenteditable="false">${item.nama}</td>
+            <td contenteditable="false">${item.kelas}</td>
+            <td contenteditable="false">${item.status}</td>
+            <td>
+                <button class="edit" onclick="editData(${index})">Edit</button>
+                <button class="delete" onclick="hapusData(${index})">Hapus</button>
+            </td>
+        </tr>`;
+        tbody.innerHTML += tr;
+    });
+}
+
+document.getElementById("absenForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const nama = document.getElementById("nama").value;
+    const kelas = document.getElementById("kelas").value;
+    const status = document.getElementById("status").value;
+    absensi.push({ nama, kelas, status });
+    localStorage.setItem("absensi", JSON.stringify(absensi));
+    renderTabel();
+    this.reset();
+});
+
+function editData(index) {
+    let row = document.querySelectorAll("#tabelAbsensi tbody tr")[index];
+    let cells = row.querySelectorAll("td");
+    if (cells[1].isContentEditable) {
+        // Simpan perubahan
+        absensi[index] = {
+            nama: cells[1].innerText,
+            kelas: cells[2].innerText,
+            status: cells[3].innerText
+        };
+        localStorage.setItem("absensi", JSON.stringify(absensi));
+        cells[1].contentEditable = "false";
+        cells[2].contentEditable = "false";
+        cells[3].contentEditable = "false";
+        row.querySelector(".edit").innerText = "Edit";
+    } else {
+        // Ubah menjadi mode edit
+        cells[1].contentEditable = "true";
+        cells[2].contentEditable = "true";
+        cells[3].contentEditable = "true";
+        row.querySelector(".edit").innerText = "Simpan";
+    }
+}
+
+function hapusData(index) {
+    if (confirm("Yakin ingin menghapus data ini?")) {
+        absensi.splice(index, 1);
+        localStorage.setItem("absensi", JSON.stringify(absensi));
+        renderTabel();
+    }
+}
+
+renderTabel();
+
+// Registrasi Service Worker PWA
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+
+</body>
+</html>
